@@ -715,8 +715,31 @@
         observer: null,
         observerTimer: 0,
         userRate: null,
+        videoKey: null,
         toastEl: null,
         toastTimer: 0,
+
+        getVideoKey() {
+            if (location.pathname === '/watch') {
+                const v = new URLSearchParams(location.search).get('v');
+                return v ? `watch:${v}` : location.pathname + location.search;
+            }
+            return location.pathname;
+        },
+
+        checkVideoChange() {
+            const nextKey = this.getVideoKey();
+            if (nextKey === this.videoKey) return;
+            const hadCustomRate = this.userRate !== null;
+            this.videoKey = nextKey;
+            this.userRate = null;
+            if (hadCustomRate) {
+                const video = this.getVideo();
+                if (video && video.playbackRate !== CONFIG.SPEED.DEFAULT_RATE) {
+                    video.playbackRate = CONFIG.SPEED.DEFAULT_RATE;
+                }
+            }
+        },
 
         getVideo() {
             return document.querySelector('#movie_player video.html5-main-video')
@@ -868,6 +891,7 @@
 
         sync() {
             if (stopped || !CONFIG.SPEED.ENABLED) return;
+            this.checkVideoChange();
             if (location.pathname === '/watch') this.waitForControls();
             else this.stopWaiting();
         },
@@ -879,8 +903,9 @@
             listen(window, 'popstate', () => this.sync());
             const reapply = e => {
                 const v = e.target;
-                if (this.userRate == null || !v || v.tagName !== 'VIDEO') return;
-                if (!v.closest('#movie_player')) return;
+                if (!v || v.tagName !== 'VIDEO' || !v.closest('#movie_player')) return;
+                this.checkVideoChange();
+                if (this.userRate == null) return;
                 if (v.playbackRate !== this.userRate) v.playbackRate = this.userRate;
             };
             listen(document, 'loadedmetadata', reapply, { capture: true });
@@ -896,6 +921,7 @@
             this.box?.remove();
             this.box = null;
             this.userRate = null;
+            this.videoKey = null;
         }
     };
 
