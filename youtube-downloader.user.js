@@ -12,6 +12,8 @@
 // @grant        GM_openInTab
 // @grant        GM.openInTab
 // @grant        GM_addStyle
+// @updateURL    https://raw.githubusercontent.com/Sang-gg/youtube-script/main/youtube-downloader.user.js
+// @downloadURL  https://raw.githubusercontent.com/Sang-gg/youtube-script/main/youtube-downloader.user.js
 // ==/UserScript==
 
 (function () {

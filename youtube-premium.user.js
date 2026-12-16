@@ -9,6 +9,8 @@
 // @grant        none
 // @run-at       document-start
 // @noframes
+// @updateURL    https://raw.githubusercontent.com/Sang-gg/youtube-script/main/youtube-premium.user.js
+// @downloadURL  https://raw.githubusercontent.com/Sang-gg/youtube-script/main/youtube-premium.user.js
 // ==/UserScript==
 
 (() => {
