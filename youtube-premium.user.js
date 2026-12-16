@@ -204,29 +204,45 @@
             if (record) {
                 if (!this.connected.has(video)) {
                     record.source.disconnect();
-                    record.gain?.connect(this.context.destination);
-                    record.source.connect(record.gain || this.context.destination);
+                    if (record.gain && record.compressor) {
+                        record.gain.connect(record.compressor);
+                        record.compressor.connect(this.context.destination);
+                        record.source.connect(record.gain);
+                    } else {
+                        record.source.connect(this.context.destination);
+                    }
                     this.connected.add(video);
                 }
                 return;
             }
-            let gain, source;
+            let gain, compressor, source;
             try {
                 gain = this.context.createGain();
                 const requestedGain = Number(CONFIG.VOLUME.GAIN);
                 gain.gain.value = clamp(Number.isFinite(requestedGain) ? requestedGain : 1, 0, 10);
-                gain.connect(this.context.destination);
+
+                compressor = this.context.createDynamicsCompressor();
+                compressor.threshold.value = -3;
+                compressor.knee.value = 6;
+                compressor.ratio.value = 12;
+                compressor.attack.value = 0.003;
+                compressor.release.value = 0.15;
+
+                gain.connect(compressor);
+                compressor.connect(this.context.destination);
+
                 source = this.context.createMediaElementSource(video);
-                record = { source, gain };
+                record = { source, gain, compressor };
                 this.records.set(video, record);
                 source.connect(gain);
                 this.connected.add(video);
             } catch (error) {
                 gain?.disconnect();
+                compressor?.disconnect();
                 if (source) {
                     source.disconnect();
                     source.connect(this.context.destination);
-                    this.records.set(video, { source, gain: null });
+                    this.records.set(video, { source, gain: null, compressor: null });
                     this.connected.add(video);
                 } else {
                     this.failed.add(video);
@@ -241,6 +257,7 @@
                     const record = this.records.get(video);
                     record.source.disconnect();
                     record.gain?.disconnect();
+                    record.compressor?.disconnect();
                     this.connected.delete(video);
                 }
             }
@@ -250,9 +267,10 @@
 
         destroy() {
             for (const video of this.connected) {
-                const { source, gain } = this.records.get(video);
+                const { source, gain, compressor } = this.records.get(video);
                 source.disconnect();
                 gain?.disconnect();
+                compressor?.disconnect();
                 source.connect(this.context.destination);
             }
             this.connected.clear();
